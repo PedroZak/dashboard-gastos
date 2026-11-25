@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Gastos</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="theme-color" content="#1a1a19">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Gastos">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+    <script src="etl.js"></script>
+    <style>
+        :root {
+            color-scheme: light;
+            --surface-page: #f9f9f7;
+            --surface-card: #fcfcfb;
+            --text-primary: #0b0b0b;
+            --text-secondary: #52514e;
+            --text-muted: #898781;
+            --gridline: #e1e0d9;
+            --border: rgba(11,11,11,0.10);
+            --shadow: rgba(11,11,11,0.08);
+            --success-text: #006300;
+            --status-good: #0ca30c;
+            --status-warning: #fab219;
+            --status-serious: #ec835a;
+            --status-critical: #d03b3b;
+            --tint-critical: #fdf1ef;
+            --tint-critical-hover: #fbe4df;
+            --series-1: #2a78d6;
+            --series-2: #eb6834;
+            --series-3: #1baf7a;
+            --series-4: #eda100;
+            --series-5: #e87ba4;
+            --series-6: #008300;
+            --series-7: #4a3aa7;
+            --series-8: #e34948;
+            --radius: 10px;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root:where(:not([data-theme="light"])) {
+                color-scheme: dark;
+                --surface-page: #0d0d0d;
+                --surface-card: #1a1a19;
+                --text-primary: #ffffff;
+                --text-secondary: #c3c2b7;
+                --text-muted: #898781;
+                --gridline: #2c2c2a;
+                --border: rgba(255,255,255,0.10);
+                --shadow: rgba(0,0,0,0.4);
+                --success-text: #0ca30c;
+                --tint-critical: #3a201d;
+                --tint-critical-hover: #482722;
+                --series-1: #3987e5;
+                --series-2: #d95926;
+                --series-3: #199e70;
+                --series-4: #c98500;
+                --series-5: #d55181;
+                --series-6: #008300;
+                --series-7: #9085e9;
+                --series-8: #e66767;
+            }
+        }
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --surface-page: #0d0d0d;
+            --surface-card: #1a1a19;
+            --text-primary: #ffffff;
+            --text-secondary: #c3c2b7;
+            --text-muted: #898781;
+            --gridline: #2c2c2a;
+            --border: rgba(255,255,255,0.10);
+            --shadow: rgba(0,0,0,0.4);
+            --success-text: #0ca30c;
+            --tint-critical: #3a201d;
+            --tint-critical-hover: #482722;
+            --series-1: #3987e5;
+            --series-2: #d95926;
+            --series-3: #199e70;
+            --series-4: #c98500;
+            --series-5: #d55181;
+            --series-6: #008300;
+            --series-7: #9085e9;
+            --series-8: #e66767;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background-color: var(--surface-page); color: var(--text-primary); margin: 0; padding: 24px; transition: background-color 0.15s ease, color 0.15s ease; }
+        .topo { display: flex; align-items: center; justify-content: center; position: relative; margin-bottom: 4px; }
+        h1 { color: var(--text-primary); text-align: center; margin: 0 0 20px; font-size: 24px; font-weight: 700; }
+        .topo-acoes { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; gap: 8px; }
+        .btn-tema { border: 1px solid var(--border); background: var(--surface-card); color: var(--text-primary); border-radius: 999px; width: 38px; height: 38px; font-size: 17px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px var(--shadow); }
+        .btn-tema:hover { background: var(--gridline); }
+        .filters { display: flex; gap: 15px; background: var(--surface-card); padding: 16px; border-radius: var(--radius); box-shadow: 0 1px 3px var(--shadow); border: 1px solid var(--border); margin-bottom: 20px; flex-wrap: wrap; align-items: flex-end; }
+        .filter-group { display: flex; flex-direction: column; }
+        .filter-group label { font-size: 12px; font-weight: 600; margin-bottom: 6px; color: var(--text-secondary); }
+        .filter-group select, .filter-group input { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; min-width: 150px; background: var(--surface-page); color: var(--text-primary); }
+        .filter-group select:focus, .filter-group input:focus { outline: 2px solid var(--series-1); outline-offset: 1px; }
+        .btn-limpar { padding: 8px 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-page); cursor: pointer; font-size: 13px; color: var(--text-secondary); }
+        .btn-limpar:hover { background: var(--gridline); }
+        .kpi-container { display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+        .kpi-card { background: var(--surface-card); padding: 20px; border-radius: var(--radius); box-shadow: 0 1px 3px var(--shadow); border: 1px solid var(--border); flex: 1; min-width: 170px; border-left: 4px solid var(--series-3); display: flex; flex-direction: column; justify-content: center; }
+        .kpi-card.alert { border-left-color: var(--status-critical); }
+        .kpi-card.clickable { cursor: pointer; transition: transform 0.12s ease, box-shadow 0.12s ease; }
+        .kpi-card.clickable:hover { transform: translateY(-2px); box-shadow: 0 4px 12px var(--shadow); }
+        .kpi-title { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 6px; font-weight: 700; }
+        .kpi-value { font-size: 26px; font-weight: 700; color: var(--text-primary); }
+        .kpi-value.kpi-alerta { color: var(--status-critical); }
+        .kpi-sub { font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
+        .kpi-sub.positive { color: var(--status-critical); } /* Mais gasto = ruim */
+        .kpi-sub.negative { color: var(--success-text); } /* Menos gasto = bom */
+        .charts-container { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+        .chart-card { background: var(--surface-card); padding: 20px; border-radius: var(--radius); box-shadow: 0 1px 3px var(--shadow); border: 1px solid var(--border); flex: 1; min-width: 300px; height: 350px; }
+        table { width: 100%; border-collapse: collapse; background: var(--surface-card); border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 3px var(--shadow); border: 1px solid var(--border); }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid var(--gridline); }
+        th { background-color: var(--surface-page); color: var(--text-secondary); cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: 0.02em; font-weight: 700; }
+        td { font-size: 14px; color: var(--text-primary); }
+        tbody tr:hover { background-color: var(--surface-page); }
+        tr.linha-validar { background-color: var(--tint-critical); }
+        tr.linha-validar:hover { background-color: var(--tint-critical-hover); }
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; color: #1a1a19; }
+        .badge-internacional { background-color: var(--series-4); }
+        .empty-state { text-align: center; padding: 40px !important; color: var(--text-secondary); font-size: 14px; }
+        .empty-state a { color: var(--series-1); }
+        .paginacao { display: flex; justify-content: center; align-items: center; gap: 15px; padding: 15px; background: var(--surface-card); font-size: 13px; color: var(--text-secondary); border: 1px solid var(--border); border-top: none; border-radius: 0 0 var(--radius) var(--radius); }
+        .paginacao button { padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-page); color: var(--text-primary); cursor: pointer; }
+        .paginacao button:disabled { opacity: 0.4; cursor: default; }
+        @media (max-width: 768px) {
+            .filters { flex-direction: column; align-items: stretch; }
+            .filter-group select, .filter-group input { min-width: 100%; }
+            .kpi-container { flex-direction: column; }
+            .charts-container { flex-direction: column; }
+            .chart-card { min-width: 100%; }
+            .topo { flex-direction: column; }
+            .topo-acoes { position: static; transform: none; justify-content: center; margin: 0 auto 12px; }
+        }
+        .tabela-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .tabs { display: flex; gap: 5px; margin-bottom: 20px; border-bottom: 2px solid var(--gridline); }
+        .tab-btn { padding: 10px 20px; border: none; background: none; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text-secondary); border-bottom: 3px solid transparent; margin-bottom: -2px; }
+        .tab-btn.ativo { color: var(--text-primary); border-bottom-color: var(--series-3); }
+        .tab-btn:hover { color: var(--text-primary); }
+        .barra-progresso { display: inline-block; width: 70px; height: 8px; background: var(--gridline); border-radius: 4px; overflow: hidden; vertical-align: middle; margin-right: 8px; }
+        .barra-progresso-fill { display: block; height: 100%; background: var(--series-3); }
+        .barra-progresso-label { font-size: 12px; color: var(--text-secondary); }
+        .insights-container { background: var(--surface-card); padding: 15px 20px; border-radius: var(--radius); box-shadow: 0 1px 3px var(--shadow); border: 1px solid var(--border); margin-bottom: 20px; }
+        .insights-title { font-size: 12px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 10px; }
+        .insight-item { padding: 8px 0; border-bottom: 1px solid var(--gridline); font-size: 14px; display: flex; align-items: center; gap: 8px; color: var(--text-primary); }
+        .insight-item:last-child { border-bottom: none; }
+        .insight-alta { color: var(--status-critical); }
+        .insight-queda { color: var(--success-text); }
+        .insight-novo { color: var(--series-4); }
+        .insight-zerou { color: var(--text-muted); }
+
+        /* ---------- App (gerado por gerar_app.py) ---------- */
+        body { padding-top: max(24px, env(safe-area-inset-top)); padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
+        body.sem-dados .tabs, body.sem-dados .aba { display: none !important; }
+        .painel-dados { background: var(--surface-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 1px 3px var(--shadow); padding: 18px 20px; margin-bottom: 20px; max-width: 760px; margin-left: auto; margin-right: auto; }
+        .painel-dados[hidden] { display: none; }
+        .painel-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .painel-cabecalho h2 { margin: 0; font-size: 18px; }
+        .painel-fechar { border: none; background: none; color: var(--text-secondary); font-size: 18px; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+        .painel-fechar:hover { background: var(--gridline); }
+        body.sem-dados .painel-fechar { display: none; }
+        .painel-intro { color: var(--text-secondary); font-size: 14px; line-height: 1.5; margin: 8px 0 14px; }
+        .painel-intro code { background: var(--surface-page); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: 13px; }
+        .painel-acoes { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+        .painel-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-page); color: var(--text-primary); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
+        .painel-btn:hover { background: var(--gridline); }
+        .painel-btn input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+        .painel-btn-primario { background: var(--series-3); border-color: var(--series-3); color: #ffffff; }
+        .painel-btn-primario:hover { background: var(--series-3); filter: brightness(1.08); }
+        .painel-btn-perigo { color: var(--status-critical); }
+        .painel-msg { font-size: 13px; padding: 6px 0; color: var(--text-primary); }
+        .painel-aviso { color: var(--status-critical); }
+        .painel-resumo { border-top: 1px solid var(--gridline); margin-top: 8px; padding-top: 8px; }
+        .painel-resumo-linha { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 14px; border-bottom: 1px solid var(--gridline); }
+        .painel-rotulo { color: var(--text-secondary); }
+        .painel-valor { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+        .painel-lista { list-style: none; margin: 12px 0 0; padding: 0; }
+        .painel-arquivo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--gridline); }
+        .painel-arquivo:last-child { border-bottom: none; }
+        .painel-arquivo-info { display: flex; flex-direction: column; min-width: 0; }
+        .painel-arquivo-nome { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+        .painel-arquivo-detalhe { font-size: 12px; color: var(--text-secondary); }
+        .painel-remover { border: 1px solid var(--border); background: var(--surface-page); color: var(--text-secondary); border-radius: 999px; width: 32px; height: 32px; flex-shrink: 0; cursor: pointer; }
+        .painel-remover:hover { color: var(--status-critical); }
+        @media (max-width: 768px) {
+            body { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+            .painel-btn { flex: 1 1 100%; }
+        }
+    </style>
+    <script>
+        (function() {
+            try {
+                var t = localStorage.getItem('temaDashboard');
+                if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+            } catch (e) {}
+        })();
+    </script>
+</head>
+<body>
+    <div class="topo">
+        <h1>Dashboard Analítico - Cartão de Crédito</h1>
+        <div class="topo-acoes">
+            <button type="button" class="btn-tema" id="btnDados" onclick="alternarPainel()" aria-label="Meus dados: importar faturas" title="Meus dados (importar faturas)">📂</button>
+            <button type="button" class="btn-tema" id="btnOlho" onclick="alternarValores()" aria-label="Mostrar ou ocultar valores" title="Mostrar/ocultar valores">👁️</button>
+            <button type="button" class="btn-tema" id="btnTema" onclick="alternarTema()" aria-label="Alternar tema claro/escuro" title="Alternar tema">🌙</button>
+        </div>
+    </div>
+
+    <section id="painelDados" class="painel-dados" hidden>
+        <div class="painel-cabecalho">
+            <h2>📂 Meus dados</h2>
+            <button type="button" class="painel-fechar" onclick="fecharPainel()" aria-label="Fechar painel">✕</button>
+        </div>
+        <p class="painel-intro">Importe os CSVs das faturas. Na primeira vez, importe também o <code>de_para_regras</code> e o <code>banco_config</code> (.json) da pasta do Drive. Tudo é processado e guardado <strong>só neste aparelho</strong>: nada é enviado pra lugar nenhum.</p>
+        <div class="painel-acoes">
+            <label class="painel-btn painel-btn-primario">Importar arquivos<input type="file" multiple accept=".csv,.json,text/csv,application/json,text/plain,text/comma-separated-values" onchange="aoEscolherArquivos(this)"></label>
+            <button type="button" class="painel-btn" onclick="exportarBackup()">Exportar backup</button>
+            <button type="button" class="painel-btn painel-btn-perigo" onclick="apagarTudo()">Apagar tudo</button>
+        </div>
+        <div id="painelMensagens"></div>
+        <div id="painelResumo" class="painel-resumo"></div>
+        <ul id="painelLista" class="painel-lista"></ul>
+    </section>
+
+    <div class="tabs">
+        <button type="button" class="tab-btn ativo" id="tabBtnGeral" onclick="mostrarAba('geral')">Visão Geral</button>
+        <button type="button" class="tab-btn" id="tabBtnParcelamentos" onclick="mostrarAba('parcelamentos')">Parcelamentos</button>
+        <button type="button" class="tab-btn" id="tabBtnAssinaturas" onclick="mostrarAba('assinaturas')">Assinaturas</button>
+    </div>
+
+    <div id="abaGeral" class="aba">
+
+    <div class="filters">
+        <div class="filter-group">
+            <label>Mês/Ano</label>
+            <select id="filtroMes" onchange="aplicarFiltros()"><option value="Todos">Todos</option></select>
+        </div>
+        <div class="filter-group">
+            <label>Cartão</label>
+            <select id="filtroCartao" onchange="aplicarFiltros()"><option value="Todos">Todos</option></select>
+        </div>
+        <div class="filter-group">
+            <label>Categoria</label>
+            <select id="filtroCategoria" onchange="aplicarFiltros()"><option value="Todos">Todas</option></select>
+        </div>
+        <div class="filter-group">
+            <label>Buscar Estabelecimento</label>
+            <input type="text" id="filtroBusca" placeholder="Ex: Uber, iFood..." onkeyup="aplicarFiltros()">
+        </div>
+        <button class="btn-limpar" onclick="limparFiltros()">Limpar filtros</button>
+    </div>
+
+    <div class="kpi-container">
+        <div class="kpi-card">
+            <div class="kpi-title">Gasto Total (Filtro)</div>
+            <div class="kpi-value" id="kpiTotal">R$ 0,00</div>
+            <div class="kpi-sub" id="kpiMoM">Calculando variação MoM...</div>
+        </div>
+        <div class="kpi-card alert clickable" onclick="mostrarAba('parcelamentos')">
+            <div class="kpi-title">Compromissos Futuros</div>
+            <div class="kpi-value kpi-alerta" id="kpiCompromissos">R$ 0,00</div>
+            <div class="kpi-sub">Parcelas em aberto · todos os cartões · clique para ver o detalhe</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">Ticket Médio</div>
+            <div class="kpi-value" id="kpiTicket">R$ 0,00</div>
+            <div class="kpi-sub">Valor médio por transação, no filtro atual</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title">Maior Despesa Única</div>
+            <div class="kpi-value" id="kpiMaior">R$ 0,00</div>
+            <div class="kpi-sub" id="kpiMaiorSub">—</div>
+        </div>
+        <div class="kpi-card alert clickable" onclick="filtrarPorCategoriaExata('Precisa Validar')">
+            <div class="kpi-title">Itens a Validar</div>
+            <div class="kpi-value kpi-alerta" id="kpiValidar">0</div>
+            <div class="kpi-sub">Clique para filtrar</div>
+        </div>
+    </div>
+
+    <div class="insights-container" id="insightsContainer" style="display:none;">
+        <div class="insights-title">📊 Insights do Mês</div>
+        <div id="insightsLista"></div>
+    </div>
+
+    <div class="charts-container">
+        <div class="chart-card" style="flex: 1;"><canvas id="chartCategoria"></canvas></div>
+        <div class="chart-card" style="flex: 2;"><canvas id="chartMensal"></canvas></div>
+    </div>
+    <div class="charts-container">
+        <div class="chart-card" style="flex: 1;"><canvas id="chartTop"></canvas></div>
+        <div class="chart-card" style="flex: 2;"><canvas id="chartDiario"></canvas></div>
+    </div>
+
+    <div class="tabela-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th onclick="sortTable(0)">Data</th>
+                <th onclick="sortTable(1)">Cartão</th>
+                <th onclick="sortTable(2)">Estabelecimento</th>
+                <th onclick="sortTable(3)">Categoria</th>
+                <th onclick="sortTable(4)">Parcela</th>
+                <th onclick="sortTable(5)">Valor (R$)</th>
+            </tr>
+        </thead>
+        <tbody id="tabelaCorpo"></tbody>
+    </table>
+    </div>
+    <div class="paginacao" id="paginacao"></div>
+
+    </div>
+
+    <div id="abaParcelamentos" class="aba" style="display:none;">
+        <div class="kpi-container">
+            <div class="kpi-card alert">
+                <div class="kpi-title">Total Comprometido</div>
+                <div class="kpi-value kpi-alerta" id="parcTotalComprometido">R$ 0,00</div>
+                <div class="kpi-sub">Soma de todas as parcelas ainda não cobradas</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Parcelamentos Ativos</div>
+                <div class="kpi-value" id="parcQtdAtivos">0</div>
+                <div class="kpi-sub">Compras ainda sendo pagas</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Maior Compromisso</div>
+                <div class="kpi-value" id="parcMaior">R$ 0,00</div>
+                <div class="kpi-sub" id="parcMaiorSub">—</div>
+            </div>
+        </div>
+
+        <div class="chart-card" style="height: 300px; margin-bottom: 20px;">
+            <canvas id="chartProjecao"></canvas>
+        </div>
+
+        <div class="tabela-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th onclick="sortParcelamentos(0)">Estabelecimento</th>
+                    <th onclick="sortParcelamentos(1)">Cartão</th>
+                    <th onclick="sortParcelamentos(2)">Categoria</th>
+                    <th onclick="sortParcelamentos(3)">Progresso</th>
+                    <th onclick="sortParcelamentos(4)">Valor da Parcela</th>
+                    <th onclick="sortParcelamentos(5)">Restantes</th>
+                    <th onclick="sortParcelamentos(6)">Total Restante</th>
+                    <th onclick="sortParcelamentos(7)">Previsão de Término</th>
+                </tr>
+            </thead>
+            <tbody id="tabelaParcelamentos"></tbody>
+        </table>
+        </div>
+    </div>
+
+    <div id="abaAssinaturas" class="aba" style="display:none;">
+        <div class="kpi-container">
+            <div class="kpi-card alert">
+                <div class="kpi-title">Gastos Fixos Estimados / Mês</div>
+                <div class="kpi-value kpi-alerta" id="assiTotalMensal">R$ 0,00</div>
+                <div class="kpi-sub">Soma da média de cada assinatura/gasto recorrente detectado</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Assinaturas Detectadas</div>
+                <div class="kpi-value" id="assiQtd">0</div>
+                <div class="kpi-sub">Mesmo nome e valor parecido, 3+ meses seguidos</div>
+            </div>
+        </div>
+        <div class="tabela-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th onclick="sortAssinaturas(0)">Estabelecimento</th>
+                    <th onclick="sortAssinaturas(1)">Categoria</th>
+                    <th onclick="sortAssinaturas(2)">Valor Médio</th>
+                    <th onclick="sortAssinaturas(3)">Último Valor</th>
+                    <th onclick="sortAssinaturas(4)">Meses Consecutivos</th>
+                    <th onclick="sortAssinaturas(5)">Último Mês Visto</th>
+                </tr>
+            </thead>
+            <tbody id="tabelaAssinaturas"></tbody>
+        </table>
+        </div>
+    </div>
+
+    <script>
+        let dadosOriginais = []; // preenchido pelo app.js
+        let compromissosFuturos = 0; // preenchido pelo app.js
+        let charts = {};
+        let dadosAtuais = [];
+        let paginaAtual = 1;
+        const linhasPorPagina = 25;
+        let colunaOrdenada = -1;
+        let ordemAsc = true;
+        let filtroCategoriaConjunto = null; // ativo ao clicar na fatia "Demais categorias" do donut
+        let filtroDiaExato = null; // ativo ao clicar num ponto do gráfico de Evolução Diária
+
+        function corVar(nome) {
+            return getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+        }
+
+        function hexParaRgba(hex, alpha) {
+            const limpo = hex.replace('#', '');
+            const cheio = limpo.length === 3 ? limpo.split('').map(function(c) { return c + c; }).join('') : limpo;
+            const bigint = parseInt(cheio, 16);
+            const r = (bigint >> 16) & 255, g = (bigint >> 8) & 255, b = bigint & 255;
+            return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+        }
+
+        // Callbacks reutilizados pelos eixos e tooltips dos gráficos de barra/linha
+        // (Mensal, Top Estabelecimentos, Diário, Projeção) pra respeitar o botão de
+        // olho — sem isso os valores continuavam visíveis nos eixos e ao passar o
+        // mouse mesmo com os KPIs e a tabela já mascarados.
+        function ticksMascarar(value) {
+            return valoresOcultos ? '-' : this.getLabelForValue(value);
+        }
+
+        function tooltipMascarar(ctx) {
+            const valor = ctx.parsed.y !== undefined ? ctx.parsed.y : (ctx.parsed.x !== undefined ? ctx.parsed.x : ctx.parsed);
+            return ctx.dataset.label + ': ' + formatMoney(valor);
+        }
+
+        function temaAtual() {
+            const atributo = document.documentElement.getAttribute('data-theme');
+            if (atributo) return atributo;
+            return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+
+        function atualizarIconeTema() {
+            const btn = document.getElementById('btnTema');
+            if (btn) btn.textContent = temaAtual() === 'dark' ? '☀️' : '🌙';
+        }
+
+        function alternarTema() {
+            const novo = temaAtual() === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', novo);
+            try { localStorage.setItem('temaDashboard', novo); } catch (e) {}
+            atualizarIconeTema();
+            aplicarFiltros();
+            if (document.getElementById('abaParcelamentos').style.display !== 'none') renderizarParcelamentos();
+            if (document.getElementById('abaAssinaturas').style.display !== 'none') renderizarAssinaturas();
+        }
+
+        let valoresOcultos = false;
+
+        function inicializarValoresOcultos() {
+            try { valoresOcultos = localStorage.getItem('valoresOcultos') === '1'; } catch (e) {}
+            atualizarIconeOlho();
+        }
+
+        function atualizarIconeOlho() {
+            const btn = document.getElementById('btnOlho');
+            if (btn) btn.textContent = valoresOcultos ? '🙈' : '👁️';
+        }
+
+        function renderizarCompromissos() {
+            document.getElementById('kpiCompromissos').textContent = formatMoney(compromissosFuturos);
+        }
+
+        function alternarValores() {
+            valoresOcultos = !valoresOcultos;
+            try { localStorage.setItem('valoresOcultos', valoresOcultos ? '1' : '0'); } catch (e) {}
+            atualizarIconeOlho();
+            renderizarCompromissos();
+            aplicarFiltros();
+            if (document.getElementById('abaParcelamentos').style.display !== 'none') renderizarParcelamentos();
+            if (document.getElementById('abaAssinaturas').style.display !== 'none') renderizarAssinaturas();
+        }
+
+        // Mapa estável categoria -> cor: cada categoria sempre usa a MESMA cor,
+        // independente da posição em que ela cai no "Top 5" de um filtro específico
+        // (evitar repintar cores por ranking é regra do design system usado aqui).
+        // "Precisa Validar" não é uma categoria de gasto de verdade, é um estado —
+        // usa a cor de status crítico em vez de disputar um slot categórico.
+        function obterCoresCategorias() {
+            const slots = ['--series-1', '--series-2', '--series-3', '--series-4', '--series-5', '--series-6', '--series-7', '--series-8'];
+            const totais = {};
+            dadosOriginais.forEach(function(d) {
+                if (d.Categoria === 'Precisa Validar') return;
+                totais[d.Categoria] = (totais[d.Categoria] || 0) + d.Valor;
+            });
+            const ordenadas = Object.keys(totais).sort(function(a, b) { return totais[b] - totais[a]; });
+            const mapa = {};
+            ordenadas.forEach(function(cat, i) {
+                mapa[cat] = i < slots.length ? corVar(slots[i]) : corVar('--text-muted');
+            });
+            return mapa;
+        }
+
+        function inicializarFiltros() {
+            const meses = [...new Set(dadosOriginais.map(d => d.MesAno))].filter(m => m !== 'Desconhecido').sort().reverse();
+            const cartoes = [...new Set(dadosOriginais.map(d => String(d.Cartao)))].sort();
+            const categorias = [...new Set(dadosOriginais.map(d => d.Categoria))].sort();
+
+            const addOptions = (id, arr) => {
+                const select = document.getElementById(id);
+                arr.forEach(item => select.add(new Option(item, item)));
+            };
+            addOptions('filtroMes', meses);
+            addOptions('filtroCartao', cartoes);
+            addOptions('filtroCategoria', categorias);
+        }
+
+        function obterDadosFiltrados() {
+            const mes = document.getElementById('filtroMes').value;
+            const cartao = document.getElementById('filtroCartao').value;
+            const categoria = document.getElementById('filtroCategoria').value;
+            const busca = document.getElementById('filtroBusca').value.toLowerCase();
+
+            return dadosOriginais.filter(d => {
+                const bateCategoria = filtroCategoriaConjunto
+                    ? filtroCategoriaConjunto.has(d.Categoria)
+                    : (categoria === 'Todos' || d.Categoria === categoria);
+                return (mes === 'Todos' || d.MesAno === mes) &&
+                       (cartao === 'Todos' || String(d.Cartao) === cartao) &&
+                       bateCategoria &&
+                       (filtroDiaExato === null || d.Data === filtroDiaExato) &&
+                       (busca === '' || d.Estabelecimento.toLowerCase().includes(busca) || d.EstabelecimentoBruto.toLowerCase().includes(busca));
+            });
+        }
+
+        function aplicarFiltros() {
+            paginaAtual = 1;
+            atualizarDashboard(obterDadosFiltrados());
+        }
+
+        function limparFiltros() {
+            document.getElementById('filtroMes').value = 'Todos';
+            document.getElementById('filtroCartao').value = 'Todos';
+            document.getElementById('filtroCategoria').value = 'Todos';
+            document.getElementById('filtroBusca').value = '';
+            filtroCategoriaConjunto = null;
+            filtroDiaExato = null;
+            aplicarFiltros();
+        }
+
+        function selecionarFiltro(tipo, valor) {
+            const map = { mes: 'filtroMes', cartao: 'filtroCartao', categoria: 'filtroCategoria' };
+            const id = map[tipo];
+            if (!id) return;
+            if (tipo === 'categoria') filtroCategoriaConjunto = null;
+            const select = document.getElementById(id);
+            const existe = Array.from(select.options).some(o => o.value === valor);
+            select.value = existe ? valor : 'Todos';
+            aplicarFiltros();
+        }
+
+        function filtrarPorConjuntoCategorias(lista) {
+            // Clique na fatia "Demais categorias" do donut: filtra por qualquer uma
+            // das categorias agrupadas ali (nenhuma delas tem <option> própria selecionada).
+            document.getElementById('filtroCategoria').value = 'Todos';
+            filtroCategoriaConjunto = new Set(lista);
+            aplicarFiltros();
+        }
+
+        function filtrarPorDia(dataIso) {
+            filtroDiaExato = (filtroDiaExato === dataIso) ? null : dataIso; // clicar de novo no mesmo dia limpa
+            aplicarFiltros();
+        }
+
+        function filtrarPorCategoriaExata(valor) {
+            // Usado pelo card "Itens a Validar": filtra direto nos dados, sem depender
+            // de a categoria existir como <option> no select (que não aceita valor fora
+            // da sua lista) — assim, com 0 pendentes, mostra corretamente "0 resultados"
+            // em vez de cair de volta pra "Todos" e confundir.
+            document.getElementById('filtroMes').value = 'Todos';
+            document.getElementById('filtroCartao').value = 'Todos';
+            document.getElementById('filtroBusca').value = '';
+            filtroDiaExato = null;
+            filtroCategoriaConjunto = null;
+            const select = document.getElementById('filtroCategoria');
+            const existe = Array.from(select.options).some(o => o.value === valor);
+            select.value = existe ? valor : 'Todos';
+            paginaAtual = 1;
+            atualizarDashboard(dadosOriginais.filter(d => d.Categoria === valor));
+        }
+
+        function formatMoney(value) {
+            if (valoresOcultos) return '-';
+            return 'R$ ' + value.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+
+        function ordenarMeses(chaves) {
+            return chaves.sort((a,b) => {
+                if(a==='Desconhecido') return 1; if(b==='Desconhecido') return -1;
+                let [m1,y1] = a.split('/'); let [m2,y2] = b.split('/');
+                return new Date(y1+'-'+m1+'-01') - new Date(y2+'-'+m2+'-01');
+            });
+        }
+
+        function calcularMoM(dados) {
+            const porMes = dados.reduce((acc, d) => {
+                if (d.MesAno !== 'Desconhecido') { acc[d.MesAno] = (acc[d.MesAno] || 0) + d.Valor; }
+                return acc;
+            }, {});
+            const mesesOrdenados = ordenarMeses(Object.keys(porMes));
+
+            const elMoM = document.getElementById('kpiMoM');
+            if (mesesOrdenados.length < 2) {
+                elMoM.textContent = "Dados insuficientes para comparação";
+                elMoM.className = "kpi-sub";
+                return;
+            }
+            const ultimoMes = mesesOrdenados[mesesOrdenados.length - 1];
+            const mesAnterior = mesesOrdenados[mesesOrdenados.length - 2];
+            const valUltimo = porMes[ultimoMes];
+            const valAnterior = porMes[mesAnterior];
+            if (valAnterior === 0) {
+                elMoM.textContent = "vs. mês anterior indisponível (base zero)";
+                elMoM.className = "kpi-sub";
+                return;
+            }
+            const diff = ((valUltimo - valAnterior) / valAnterior) * 100;
+            const seta = diff > 0 ? "▲" : "▼";
+            const sinal = diff > 0 ? "+" : "";
+            elMoM.textContent = seta + " " + sinal + diff.toFixed(1) + "% vs. " + mesAnterior;
+            elMoM.className = "kpi-sub " + (diff > 0 ? 'positive' : 'negative');
+        }
+
+        function atualizarDashboard(dados) {
+            const total = dados.reduce((sum, d) => sum + d.Valor, 0);
+            const ticket = dados.length ? total / dados.length : 0;
+            let maior = 0, maiorEstab = '—';
+            dados.forEach(d => { if (d.Valor > maior) { maior = d.Valor; maiorEstab = d.Estabelecimento; } });
+            const validar = dados.filter(d => d.Categoria === 'Precisa Validar').length;
+
+            document.getElementById('kpiTotal').textContent = formatMoney(total);
+            document.getElementById('kpiTicket').textContent = formatMoney(ticket);
+            document.getElementById('kpiMaior').textContent = formatMoney(maior);
+            document.getElementById('kpiMaiorSub').textContent = dados.length ? maiorEstab : '—';
+            document.getElementById('kpiValidar').textContent = validar;
+
+            calcularMoM(dados);
+            renderizarInsights(dados);
+
+            dadosAtuais = [...dados].sort((a, b) => new Date(b.Data) - new Date(a.Data));
+            renderizarTabela();
+            atualizarGraficos(dados);
+        }
+
+        function renderizarTabela() {
+            const tbody = document.getElementById('tabelaCorpo');
+            const pagDiv = document.getElementById('paginacao');
+            tbody.innerHTML = '';
+
+            if (dadosAtuais.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Nenhuma transação encontrada para este filtro. <a href="#" onclick="limparFiltros(); return false;">Limpar filtros</a></td></tr>';
+                pagDiv.innerHTML = '';
+                return;
+            }
+
+            const totalPaginas = Math.ceil(dadosAtuais.length / linhasPorPagina);
+            if (paginaAtual > totalPaginas) paginaAtual = totalPaginas;
+            if (paginaAtual < 1) paginaAtual = 1;
+            const inicio = (paginaAtual - 1) * linhasPorPagina;
+
+            dadosAtuais.slice(inicio, inicio + linhasPorPagina).forEach(d => {
+                let tr = document.createElement('tr');
+                if (d.Categoria === 'Precisa Validar') tr.classList.add('linha-validar');
+                let tagInt = d.Internacional ? ' <span class="badge badge-internacional">INTL</span>' : '';
+                tr.innerHTML = '<td>' + d.DataExibicao + '</td><td>' + d.Cartao + '</td><td>' + d.Estabelecimento + tagInt + '</td><td>' + d.Categoria + '</td><td>' + d.Parcela + '</td><td>' + formatMoney(d.Valor) + '</td>';
+                tbody.appendChild(tr);
+            });
+
+            if (totalPaginas <= 1) { pagDiv.innerHTML = ''; return; }
+            pagDiv.innerHTML = '<button onclick="mudarPagina(-1)" ' + (paginaAtual === 1 ? 'disabled' : '') + '>‹ Anterior</button>' +
+                '<span>Página ' + paginaAtual + ' de ' + totalPaginas + ' (' + dadosAtuais.length + ' transações)</span>' +
+                '<button onclick="mudarPagina(1)" ' + (paginaAtual === totalPaginas ? 'disabled' : '') + '>Próxima ›</button>';
+        }
+
+        function mudarPagina(delta) {
+            paginaAtual += delta;
+            renderizarTabela();
+        }
+
+        function sortTable(colIndex) {
+            const campos = ['Data', 'Cartao', 'Estabelecimento', 'Categoria', 'Parcela', 'Valor'];
+            const campo = campos[colIndex];
+            const asc = (colunaOrdenada === colIndex) ? !ordemAsc : true;
+            dadosAtuais.sort((a, b) => {
+                let valA = a[campo], valB = b[campo];
+                if (campo === 'Data') { valA = new Date(valA); valB = new Date(valB); }
+                else if (typeof valA === 'string') { valA = valA.toLowerCase(); valB = valB.toLowerCase(); }
+                if (valA < valB) return asc ? -1 : 1;
+                if (valA > valB) return asc ? 1 : -1;
+                return 0;
+            });
+            colunaOrdenada = colIndex;
+            ordemAsc = asc;
+            paginaAtual = 1;
+            renderizarTabela();
+        }
+
+        function agruparTopN(objeto, n, rotuloDemais) {
+            const entradas = Object.entries(objeto).sort((a, b) => b[1] - a[1]);
+            if (entradas.length <= n) return { itens: entradas, agrupados: [] };
+            const top = entradas.slice(0, n);
+            const restante = entradas.slice(n);
+            const somaResto = restante.reduce((s, e) => s + e[1], 0);
+            top.push([rotuloDemais, somaResto]);
+            return { itens: top, agrupados: restante.map(e => e[0]) };
+        }
+
+        function atualizarGraficos(dados) {
+            Object.values(charts).forEach(c => c && c.destroy());
+            charts = {};
+
+            Chart.defaults.color = corVar('--text-secondary');
+            Chart.defaults.borderColor = corVar('--gridline');
+
+            if (dados.length === 0) return;
+
+            const porCategoria = dados.reduce((acc, d) => { acc[d.Categoria] = (acc[d.Categoria] || 0) + d.Valor; return acc; }, {});
+            const porMes = dados.reduce((acc, d) => { acc[d.MesAno] = (acc[d.MesAno] || 0) + d.Valor; return acc; }, {});
+            const porDia = dados.reduce((acc, d) => { acc[d.Data] = (acc[d.Data] || 0) + d.Valor; return acc; }, {});
+            const estabs = dados.reduce((acc, d) => { acc[d.Estabelecimento] = (acc[d.Estabelecimento] || 0) + d.Valor; return acc; }, {});
+            const topEstabs = Object.entries(estabs).sort((a, b) => b[1] - a[1]).slice(0, 10);
+            const totalGeral = Object.values(porCategoria).reduce((a,b) => a+b, 0);
+
+            // Guia de UI/UX (secao 2): rosca limitada a poucas fatias, resto agrupado em "Demais"
+            const categoriaInfo = agruparTopN(porCategoria, 5, 'Demais categorias');
+            const mapaCoresCategoria = obterCoresCategorias();
+            const corDemais = corVar('--text-muted');
+            const corValidar = corVar('--status-critical');
+            const coresFatias = categoriaInfo.itens.map(function(e) {
+                if (e[0] === 'Demais categorias') return corDemais;
+                if (e[0] === 'Precisa Validar') return corValidar;
+                return mapaCoresCategoria[e[0]] || corDemais;
+            });
+
+            charts.cat = new Chart(document.getElementById('chartCategoria').getContext('2d'), {
+                type: 'doughnut',
+                data: { labels: categoriaInfo.itens.map(e => e[0]), datasets: [{ data: categoriaInfo.itens.map(e => e[1]), backgroundColor: coresFatias, borderColor: corVar('--surface-card'), borderWidth: 2 }] },
+                options: {
+                    plugins: {
+                        title: { display: true, text: 'Gasto por Categoria (clique para filtrar)' },
+                        tooltip: { callbacks: { label: function(ctx) {
+                            const pct = totalGeral ? (ctx.parsed / totalGeral * 100).toFixed(1) : 0;
+                            let extra = (ctx.label === 'Demais categorias' && categoriaInfo.agrupados.length) ? ' [' + categoriaInfo.agrupados.join(', ') + ']' : '';
+                            return ctx.label + ': ' + formatMoney(ctx.parsed) + ' (' + pct + '%)' + extra;
+                        }}}
+                    },
+                    maintainAspectRatio: false,
+                    onClick: function(evt, elems) {
+                        if (!elems.length) return;
+                        const label = categoriaInfo.itens[elems[0].index][0];
+                        if (label === 'Demais categorias') {
+                            filtrarPorConjuntoCategorias(categoriaInfo.agrupados);
+                        } else {
+                            selecionarFiltro('categoria', label);
+                        }
+                    }
+                }
+            });
+
+            const mesesOrdenados = ordenarMeses(Object.keys(porMes));
+            charts.mes = new Chart(document.getElementById('chartMensal').getContext('2d'), {
+                type: 'bar',
+                data: { labels: mesesOrdenados, datasets: [{ label: 'Total Mês', data: mesesOrdenados.map(k => porMes[k]), backgroundColor: corVar('--series-6'), borderRadius: 4, maxBarThickness: 24 }] },
+                options: {
+                    scales: { y: { beginAtZero: true, ticks: { callback: ticksMascarar } } },
+                    plugins: {
+                        title: { display: true, text: 'Evolução Mensal (clique para filtrar)' },
+                        tooltip: { callbacks: { label: tooltipMascarar } }
+                    },
+                    maintainAspectRatio: false,
+                    onClick: function(evt, elems) {
+                        if (!elems.length) return;
+                        selecionarFiltro('mes', mesesOrdenados[elems[0].index]);
+                    }
+                }
+            });
+
+            charts.top = new Chart(document.getElementById('chartTop').getContext('2d'), {
+                type: 'bar',
+                data: { labels: topEstabs.map(e => e[0]), datasets: [{ label: 'Valor', data: topEstabs.map(e => e[1]), backgroundColor: corVar('--series-1'), borderRadius: 4, maxBarThickness: 24 }] },
+                options: {
+                    indexAxis: 'y',
+                    scales: { x: { beginAtZero: true, ticks: { callback: ticksMascarar } } },
+                    plugins: {
+                        title: { display: true, text: 'Top 10 Estabelecimentos (clique para filtrar)' },
+                        tooltip: { callbacks: { label: tooltipMascarar } }
+                    },
+                    maintainAspectRatio: false,
+                    onClick: function(evt, elems) {
+                        if (!elems.length) return;
+                        document.getElementById('filtroBusca').value = topEstabs[elems[0].index][0];
+                        aplicarFiltros();
+                    }
+                }
+            });
+
+            const diasOrdenados = Object.keys(porDia).sort();
+            const corDiario = corVar('--series-2');
+            charts.dia = new Chart(document.getElementById('chartDiario').getContext('2d'), {
+                type: 'line',
+                data: { labels: diasOrdenados, datasets: [{ label: 'Gasto Diário', data: diasOrdenados.map(k => porDia[k]), borderColor: corDiario, borderWidth: 2, fill: true, backgroundColor: hexParaRgba(corDiario, 0.1) }] },
+                options: {
+                    scales: { y: { ticks: { callback: ticksMascarar } } },
+                    plugins: {
+                        title: { display: true, text: 'Evolução Diária (clique num dia para filtrar)' + (filtroDiaExato ? ' — filtrando: ' + filtroDiaExato : '') },
+                        tooltip: { callbacks: { label: tooltipMascarar } }
+                    },
+                    maintainAspectRatio: false,
+                    elements: { point: { radius: 2 } },
+                    onClick: function(evt, elems) {
+                        if (!elems.length) return;
+                        filtrarPorDia(diasOrdenados[elems[0].index]);
+                    }
+                }
+            });
+        }
+
+        function mostrarAba(nome) {
+            document.getElementById('abaGeral').style.display = nome === 'geral' ? 'block' : 'none';
+            document.getElementById('abaParcelamentos').style.display = nome === 'parcelamentos' ? 'block' : 'none';
+            document.getElementById('abaAssinaturas').style.display = nome === 'assinaturas' ? 'block' : 'none';
+            document.getElementById('tabBtnGeral').classList.toggle('ativo', nome === 'geral');
+            document.getElementById('tabBtnParcelamentos').classList.toggle('ativo', nome === 'parcelamentos');
+            document.getElementById('tabBtnAssinaturas').classList.toggle('ativo', nome === 'assinaturas');
+            if (nome === 'parcelamentos') renderizarParcelamentos();
+            if (nome === 'assinaturas') renderizarAssinaturas();
+        }
+
+        let parcelamentosAtuais = [];
+        let mesReferenciaAtual = null;
+        let colunaOrdenadaParc = -1;
+        let ordemAscParc = true;
+
+        function calcularParcelamentos() {
+            // Mesma lógica usada no card "Compromissos Futuros": agrupa por
+            // (estabelecimento bruto, total de parcelas) e fica só com o estado mais
+            // recente (maior parcela atual) de cada compra — evita contar a mesma
+            // parcela 2x quando ela aparece em mais de uma fatura.
+            const grupos = {};
+            dadosOriginais.forEach(d => {
+                const m = String(d.Parcela).match(/^(\d+)\/(\d+)$/);
+                if (!m) return;
+                const atual = parseInt(m[1]), total = parseInt(m[2]);
+                if (total <= 1) return;
+                const chave = d.EstabelecimentoBruto + '|' + total;
+                if (!grupos[chave] || atual > grupos[chave].atual) {
+                    grupos[chave] = { atual: atual, total: total, valor: d.Valor, estabelecimento: d.Estabelecimento,
+                                       cartao: d.Cartao, categoria: d.Categoria, mesAno: d.MesAno };
+                }
+            });
+            return Object.values(grupos)
+                .map(g => Object.assign({}, g, { restantes: g.total - g.atual, totalRestante: (g.total - g.atual) * g.valor }))
+                .filter(g => g.restantes > 0);
+        }
+
+        function obterMesReferenciaAtual() {
+            // Data de Compra fica fixa na data da 1a parcela em compras parceladas,
+            // então não serve pra saber "qual o mês mais recente de fatura". Compras
+            // "Única" não têm esse problema, então usamos elas como referência real.
+            const mesesReais = [...new Set(dadosOriginais.filter(function(d) { return d.Parcela === 'Única' && d.MesAno !== 'Desconhecido'; }).map(function(d) { return d.MesAno; }))];
+            const ordenados = ordenarMeses(mesesReais);
+            return ordenados.length ? ordenados[ordenados.length - 1] : null;
+        }
+
+        function calcularMesPrevisto(p) {
+            if (!mesReferenciaAtual) return '—';
+            const partes = mesReferenciaAtual.split('/');
+            const m = parseInt(partes[0]), y = parseInt(partes[1]);
+            const totalMeses = (y * 12 + (m - 1)) + p.restantes;
+            const anoFinal = Math.floor(totalMeses / 12);
+            const mesFinal = (totalMeses % 12) + 1;
+            return String(mesFinal).padStart(2, '0') + '/' + anoFinal;
+        }
+
+        function renderizarParcelamentos() {
+            parcelamentosAtuais = calcularParcelamentos();
+            mesReferenciaAtual = obterMesReferenciaAtual();
+
+            const totalComprometido = parcelamentosAtuais.reduce((s, p) => s + p.totalRestante, 0);
+            document.getElementById('parcTotalComprometido').textContent = formatMoney(totalComprometido);
+            document.getElementById('parcQtdAtivos').textContent = parcelamentosAtuais.length;
+
+            if (parcelamentosAtuais.length) {
+                const maior = parcelamentosAtuais.reduce((a, b) => a.totalRestante > b.totalRestante ? a : b);
+                document.getElementById('parcMaior').textContent = formatMoney(maior.totalRestante);
+                document.getElementById('parcMaiorSub').textContent = maior.estabelecimento;
+            } else {
+                document.getElementById('parcMaior').textContent = formatMoney(0);
+                document.getElementById('parcMaiorSub').textContent = '—';
+            }
+
+            renderizarTabelaParcelamentos();
+            renderizarProjecao();
+        }
+
+        function renderizarTabelaParcelamentos() {
+            const tbody = document.getElementById('tabelaParcelamentos');
+            tbody.innerHTML = '';
+
+            if (parcelamentosAtuais.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Nenhum parcelamento em aberto no momento. 🎉</td></tr>';
+                return;
+            }
+
+            parcelamentosAtuais.forEach(p => {
+                const tr = document.createElement('tr');
+                const pct = Math.round((p.atual / p.total) * 100);
+
+                const tdEstab = document.createElement('td'); tdEstab.textContent = p.estabelecimento;
+                const tdCartao = document.createElement('td'); tdCartao.textContent = p.cartao;
+                const tdCategoria = document.createElement('td'); tdCategoria.textContent = p.categoria;
+
+                const tdProgresso = document.createElement('td');
+                const barraWrap = document.createElement('span'); barraWrap.className = 'barra-progresso';
+                const barra = document.createElement('span'); barra.className = 'barra-progresso-fill'; barra.style.width = pct + '%';
+                barraWrap.appendChild(barra);
+                const rotulo = document.createElement('span'); rotulo.className = 'barra-progresso-label'; rotulo.textContent = p.atual + '/' + p.total;
+                tdProgresso.appendChild(barraWrap);
+                tdProgresso.appendChild(rotulo);
+
+                const tdValor = document.createElement('td'); tdValor.textContent = formatMoney(p.valor);
+                const tdRestantes = document.createElement('td'); tdRestantes.textContent = p.restantes;
+                const tdTotalRestante = document.createElement('td'); tdTotalRestante.textContent = formatMoney(p.totalRestante);
+                const tdPrevisao = document.createElement('td'); tdPrevisao.textContent = calcularMesPrevisto(p);
+
+                [tdEstab, tdCartao, tdCategoria, tdProgresso, tdValor, tdRestantes, tdTotalRestante, tdPrevisao].forEach(td => tr.appendChild(td));
+                tbody.appendChild(tr);
+            });
+        }
+
+        function sortParcelamentos(colIndex) {
+            const extratores = [
+                function(p) { return p.estabelecimento.toLowerCase(); },
+                function(p) { return String(p.cartao); },
+                function(p) { return p.categoria.toLowerCase(); },
+                function(p) { return p.atual / p.total; },
+                function(p) { return p.valor; },
+                function(p) { return p.restantes; },
+                function(p) { return p.totalRestante; },
+                function(p) { return p.mesAno === 'Desconhecido' ? Infinity : (parseInt(p.mesAno.split('/')[1]) * 12 + parseInt(p.mesAno.split('/')[0]) + p.restantes); }
+            ];
+            const extrai = extratores[colIndex];
+            const asc = (colunaOrdenadaParc === colIndex) ? !ordemAscParc : true;
+            parcelamentosAtuais.sort(function(a, b) {
+                const va = extrai(a), vb = extrai(b);
+                if (va < vb) return asc ? -1 : 1;
+                if (va > vb) return asc ? 1 : -1;
+                return 0;
+            });
+            colunaOrdenadaParc = colIndex;
+            ordemAscParc = asc;
+            renderizarTabelaParcelamentos();
+        }
+
+        function renderizarProjecao() {
+            const projecao = {};
+            if (mesReferenciaAtual) {
+                const partesBase = mesReferenciaAtual.split('/');
+                const base = parseInt(partesBase[1]) * 12 + (parseInt(partesBase[0]) - 1);
+                parcelamentosAtuais.forEach(p => {
+                    for (let i = 1; i <= p.restantes; i++) {
+                        const total = base + i;
+                        const ano = Math.floor(total / 12);
+                        const mes = (total % 12) + 1;
+                        const chave = String(mes).padStart(2, '0') + '/' + ano;
+                        projecao[chave] = (projecao[chave] || 0) + p.valor;
+                    }
+                });
+            }
+
+            const mesesOrdenados = ordenarMeses(Object.keys(projecao)).slice(0, 6);
+
+            Chart.defaults.color = corVar('--text-secondary');
+            Chart.defaults.borderColor = corVar('--gridline');
+
+            if (charts.projecao) charts.projecao.destroy();
+            charts.projecao = new Chart(document.getElementById('chartProjecao').getContext('2d'), {
+                type: 'bar',
+                data: { labels: mesesOrdenados, datasets: [{ label: 'Comprometido', data: mesesOrdenados.map(function(k) { return projecao[k] || 0; }), backgroundColor: corVar('--series-7'), borderRadius: 4, maxBarThickness: 24 }] },
+                options: {
+                    scales: { y: { beginAtZero: true, ticks: { callback: ticksMascarar } } },
+                    plugins: {
+                        title: { display: true, text: 'Projeção dos Próximos Meses (parcelas já assumidas)' },
+                        tooltip: { callbacks: { label: tooltipMascarar } }
+                    },
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        function gerarInsights(dados) {
+            // Compara o último mês completo disponível vs o mês anterior, por categoria.
+            const porCategoriaMes = {};
+            dados.forEach(function(d) {
+                if (d.MesAno === 'Desconhecido') return;
+                if (!porCategoriaMes[d.Categoria]) porCategoriaMes[d.Categoria] = {};
+                porCategoriaMes[d.Categoria][d.MesAno] = (porCategoriaMes[d.Categoria][d.MesAno] || 0) + d.Valor;
+            });
+
+            const todosMeses = ordenarMeses([...new Set(dados.filter(function(d) { return d.MesAno !== 'Desconhecido'; }).map(function(d) { return d.MesAno; }))]);
+            if (todosMeses.length < 2) return [];
+
+            const ultimoMes = todosMeses[todosMeses.length - 1];
+            const mesAnterior = todosMeses[todosMeses.length - 2];
+
+            const insights = [];
+            Object.keys(porCategoriaMes).forEach(function(cat) {
+                const atual = porCategoriaMes[cat][ultimoMes] || 0;
+                const anterior = porCategoriaMes[cat][mesAnterior] || 0;
+                if (anterior === 0 && atual === 0) return;
+
+                if (anterior === 0 && atual > 0) {
+                    insights.push({ texto: 'Novo gasto em ' + cat + ' em ' + ultimoMes + ': ' + formatMoney(atual) + ' (nada no mês anterior).', impacto: atual, tipo: 'novo', icone: '✨' });
+                } else if (atual === 0 && anterior > 0) {
+                    insights.push({ texto: 'Você zerou os gastos com ' + cat + ' em ' + ultimoMes + ' (era ' + formatMoney(anterior) + ' em ' + mesAnterior + ').', impacto: anterior, tipo: 'zerou', icone: '⚪' });
+                } else {
+                    const variacao = ((atual - anterior) / anterior) * 100;
+                    if (Math.abs(variacao) >= 15) {
+                        const direcao = variacao > 0 ? 'subiram' : 'caíram';
+                        insights.push({
+                            texto: 'Seus gastos com ' + cat + ' ' + direcao + ' ' + Math.abs(variacao).toFixed(0) + '% em ' + ultimoMes + ' (' + formatMoney(anterior) + ' → ' + formatMoney(atual) + ').',
+                            impacto: Math.abs(atual - anterior),
+                            tipo: variacao > 0 ? 'alta' : 'queda',
+                            icone: variacao > 0 ? '▲' : '▼'
+                        });
+                    }
+                }
+            });
+
+            insights.sort(function(a, b) { return b.impacto - a.impacto; });
+            return insights.slice(0, 5);
+        }
+
+        function renderizarInsights(dados) {
+            const insights = gerarInsights(dados);
+            const container = document.getElementById('insightsContainer');
+            const lista = document.getElementById('insightsLista');
+            lista.innerHTML = '';
+
+            if (insights.length === 0) {
+                container.style.display = 'none';
+                return;
+            }
+            container.style.display = 'block';
+            insights.forEach(function(ins) {
+                const div = document.createElement('div');
+                div.className = 'insight-item insight-' + ins.tipo;
+                div.innerHTML = '<span>' + ins.icone + '</span><span>' + ins.texto + '</span>';
+                lista.appendChild(div);
+            });
+        }
+
+        function ehMesConsecutivo(mes1, mes2) {
+            const p1 = mes1.split('/'), p2 = mes2.split('/');
+            const t1 = parseInt(p2[1]) * 12 + parseInt(p2[0]);
+            const t2 = parseInt(p1[1]) * 12 + parseInt(p1[0]);
+            return t1 - t2 === 1;
+        }
+
+        let assinaturasAtuais = [];
+        let colunaOrdenadaAssi = -1;
+        let ordemAscAssi = true;
+
+        function calcularAssinaturas() {
+            // Ideia do doc de implementação: agrupar despesas recorrentes (mesmo nome
+            // e valor parecido) em 3+ meses CONSECUTIVOS pra estimar o custo fixo mensal.
+            // Só olha compras "Única" (parceladas já são rastreadas na aba Parcelamentos).
+            const porEstab = {};
+            dadosOriginais.forEach(function(d) {
+                if (d.Parcela !== 'Única' || d.MesAno === 'Desconhecido') return;
+                const chave = d.Estabelecimento;
+                if (!porEstab[chave]) porEstab[chave] = { categoria: d.Categoria, porMes: {}, qtdPorMes: {} };
+                porEstab[chave].porMes[d.MesAno] = (porEstab[chave].porMes[d.MesAno] || 0) + d.Valor;
+                porEstab[chave].qtdPorMes[d.MesAno] = (porEstab[chave].qtdPorMes[d.MesAno] || 0) + 1;
+            });
+
+            const TOLERANCIA = 0.15; // 15% de variação máxima ainda conta como "mesmo valor"
+            const resultado = [];
+
+            Object.keys(porEstab).forEach(function(estab) {
+                const porMes = porEstab[estab].porMes;
+                // Uma assinatura é UMA cobrança fixa por período — meses com mais de uma
+                // transação são visitas avulsas (ex: restaurante frequentado 2x no mês)
+                // cuja SOMA pode coincidir por acaso com a de outro mês, gerando falso
+                // positivo (confirmado: "Grupo Madero" era detectado como assinatura por
+                // esse motivo). Por isso só entram na sequência os meses com exatamente
+                // 1 transação daquele estabelecimento.
+                const qtdPorMes = porEstab[estab].qtdPorMes;
+                const mesesOrdenados = ordenarMeses(Object.keys(porMes).filter(function(m) { return qtdPorMes[m] === 1; }));
+                if (mesesOrdenados.length < 3) return;
+
+                let sequenciaAtual = [mesesOrdenados[0]];
+                let melhorSequencia = [];
+                for (let i = 1; i < mesesOrdenados.length; i++) {
+                    const anterior = mesesOrdenados[i - 1], atual = mesesOrdenados[i];
+                    const consecutivo = ehMesConsecutivo(anterior, atual);
+                    const valorParecido = Math.abs(porMes[atual] - porMes[anterior]) / porMes[anterior] <= TOLERANCIA;
+                    if (consecutivo && valorParecido) {
+                        sequenciaAtual.push(atual);
+                    } else {
+                        if (sequenciaAtual.length > melhorSequencia.length) melhorSequencia = sequenciaAtual;
+                        sequenciaAtual = [atual];
+                    }
+                }
+                if (sequenciaAtual.length > melhorSequencia.length) melhorSequencia = sequenciaAtual;
+
+                if (melhorSequencia.length >= 3) {
+                    const valores = melhorSequencia.map(function(m) { return porMes[m]; });
+                    const media = valores.reduce(function(a, b) { return a + b; }, 0) / valores.length;
+                    const ultimoMes = melhorSequencia[melhorSequencia.length - 1];
+                    resultado.push({
+                        estabelecimento: estab,
+                        categoria: porEstab[estab].categoria,
+                        valorMedio: media,
+                        ultimoValor: porMes[ultimoMes],
+                        mesesConsecutivos: melhorSequencia.length,
+                        ultimoMes: ultimoMes
+                    });
+                }
+            });
+
+            resultado.sort(function(a, b) { return b.valorMedio - a.valorMedio; });
+            return resultado;
+        }
+
+        function renderizarAssinaturas() {
+            assinaturasAtuais = calcularAssinaturas();
+            const totalMensal = assinaturasAtuais.reduce(function(s, a) { return s + a.valorMedio; }, 0);
+            document.getElementById('assiTotalMensal').textContent = formatMoney(totalMensal);
+            document.getElementById('assiQtd').textContent = assinaturasAtuais.length;
+            renderizarTabelaAssinaturas();
+        }
+
+        function renderizarTabelaAssinaturas() {
+            const tbody = document.getElementById('tabelaAssinaturas');
+            tbody.innerHTML = '';
+            if (assinaturasAtuais.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Nenhum gasto fixo recorrente detectado ainda (precisa de 3+ meses seguidos com o mesmo valor).</td></tr>';
+                return;
+            }
+            assinaturasAtuais.forEach(function(a) {
+                const tr = document.createElement('tr');
+                const cols = [a.estabelecimento, a.categoria, formatMoney(a.valorMedio), formatMoney(a.ultimoValor), String(a.mesesConsecutivos), a.ultimoMes];
+                cols.forEach(function(texto) {
+                    const td = document.createElement('td');
+                    td.textContent = texto;
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+        }
+
+        function sortAssinaturas(colIndex) {
+            const extratores = [
+                function(a) { return a.estabelecimento.toLowerCase(); },
+                function(a) { return a.categoria.toLowerCase(); },
+                function(a) { return a.valorMedio; },
+                function(a) { return a.ultimoValor; },
+                function(a) { return a.mesesConsecutivos; },
+                function(a) { return a.ultimoMes; }
+            ];
+            const extrai = extratores[colIndex];
+            const asc = (colunaOrdenadaAssi === colIndex) ? !ordemAscAssi : true;
+            assinaturasAtuais.sort(function(x, y) {
+                const vx = extrai(x), vy = extrai(y);
+                if (vx < vy) return asc ? -1 : 1;
+                if (vx > vy) return asc ? 1 : -1;
+                return 0;
+            });
+            colunaOrdenadaAssi = colIndex;
+            ordemAscAssi = asc;
+            renderizarTabelaAssinaturas();
+        }
+
+        function iniciarDashboard() { // chamado pelo app.js depois de carregar os dados
+            atualizarIconeTema();
+            inicializarValoresOcultos();
+            renderizarCompromissos();
+            inicializarFiltros();
+            aplicarFiltros();
+        };
+    </script>
+    <script src="app.js"></script>
+</body>
+</html>

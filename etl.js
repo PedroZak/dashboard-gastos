@@ -189,6 +189,12 @@
 
     function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
+    function mesDoArquivo(nome) {
+        const m = /(\d{4})-(\d{2})/.exec(String(nome || ''));
+        if (!m || +m[2] < 1 || +m[2] > 12) return null;
+        return m[1] + '-' + m[2];
+    }
+
     // arquivos: [{ nome, texto }] — texto já decodificado com o encoding do config.
     function processar(arquivos, configBruta, regrasBrutas) {
         const config = mesclarConfig(configBruta);
@@ -290,7 +296,11 @@
                 Valor: valorBr,
                 ValorUS: valorUs,
                 Cotacao: cotacao,
-                Internacional: valorUs !== 0 ? 1 : 0
+                Internacional: valorUs !== 0 ? 1 : 0,
+                // Só no app (o Python não tem): mês da fatura de onde a linha veio,
+                // tirado do nome do arquivo (Fatura_2026-08-05.csv -> "2026-08").
+                // Usado pra saber em que fatura cai cada parcela futura.
+                FaturaMes: mesDoArquivo(r._arquivo)
             });
             porArquivo[r._arquivo] = (porArquivo[r._arquivo] || 0) + 1;
         });

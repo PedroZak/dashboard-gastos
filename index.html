@@ -188,9 +188,56 @@
         .painel-arquivo-detalhe { font-size: 12px; color: var(--text-secondary); }
         .painel-remover { border: 1px solid var(--border); background: var(--surface-page); color: var(--text-secondary); border-radius: 999px; width: 32px; height: 32px; flex-shrink: 0; cursor: pointer; }
         .painel-remover:hover { color: var(--status-critical); }
+        /* Fatura aberta */
+        .fatura-aberta { background: var(--surface-card); border: 1px solid var(--border); border-left: 4px solid var(--series-1); border-radius: var(--radius); box-shadow: 0 1px 3px var(--shadow); padding: 18px 20px; margin-bottom: 20px; }
+        .fatura-aberta[hidden] { display: none; }
+        .fa-topo { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+        .fa-valor { font-size: 30px; font-weight: 700; color: var(--text-primary); }
+        .fa-partes { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 12px; font-size: 14px; }
+        .fa-partes > div { display: flex; flex-direction: column; gap: 2px; }
+        .fa-partes strong { font-size: 16px; }
+        .fa-detalhes { margin-top: 12px; border-top: 1px solid var(--gridline); padding-top: 10px; }
+        .fa-detalhes summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; font-weight: 600; }
+        .fa-subtitulo { font-size: 12px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.02em; margin: 14px 0 4px; }
+        .fa-item { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--gridline); font-size: 14px; }
+        .fa-item-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+        .fa-item-nome { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+        .fa-item-info .fa-item-nome { font-weight: 600; }
+        .fa-item-detalhe { font-size: 12px; color: var(--text-secondary); }
+        .fa-item-valor { font-weight: 600; white-space: nowrap; }
+        .fa-vazio { font-size: 13px; color: var(--text-secondary); padding: 6px 0; }
+        .fa-cobertos { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 13px; color: var(--text-secondary); }
+        .fa-ajuste { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; color: var(--text-secondary); }
+        .fa-ajuste input { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-page); color: var(--text-primary); }
+        .badge-manual { background-color: var(--series-1); color: #ffffff; }
+        tr.linha-validar { cursor: pointer; }
+        /* Botão flutuante + diálogos */
+        .fab { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); width: 58px; height: 58px; border-radius: 50%; border: none; background: var(--series-1); color: #ffffff; font-size: 30px; line-height: 1; cursor: pointer; box-shadow: 0 4px 14px var(--shadow); z-index: 50; }
+        .fab:hover { filter: brightness(1.08); }
+        .dlg { border: 1px solid var(--border); border-radius: 14px; background: var(--surface-card); color: var(--text-primary); padding: 20px; width: min(480px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; }
+        .dlg::backdrop { background: rgba(0,0,0,0.5); }
+        .dlg h2 { margin: 0 0 14px; font-size: 18px; }
+        .dlg form { display: flex; flex-direction: column; gap: 12px; }
+        .dlg label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+        .dlg input, .dlg select { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 16px; background: var(--surface-page); color: var(--text-primary); font-family: inherit; width: 100%; }
+        .dlg input:focus, .dlg select:focus { outline: 2px solid var(--series-1); outline-offset: 1px; }
+        .dlg .lc-valor { font-size: 24px; font-weight: 700; }
+        .lc-linha { display: flex; gap: 10px; }
+        .lc-linha > label { flex: 1; min-width: 0; }
+        .lc-preview { font-size: 13px; font-weight: 600; min-height: 18px; margin-top: -6px; }
+        .lc-ok { color: var(--success-text); }
+        .lc-novo { color: var(--status-serious); }
+        .lc-ensinar { border: 1px dashed var(--border); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+        .lc-ensinar[hidden] { display: none; }
+        .lc-ensinar p { margin: 0; font-size: 13px; color: var(--text-secondary); }
+        .rg-origem { font-family: ui-monospace, monospace; font-size: 13px; background: var(--surface-page); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; overflow-wrap: anywhere; }
+        .dlg-acoes { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+        .dlg-acoes .painel-btn { flex: 1; }
+        body { padding-bottom: 96px; }
         @media (max-width: 768px) {
             body { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
             .painel-btn { flex: 1 1 100%; }
+            .fa-topo .painel-btn { flex: 1 1 100%; }
         }
     </style>
     <script>
@@ -221,6 +268,7 @@
         <div class="painel-acoes">
             <label class="painel-btn painel-btn-primario">Importar arquivos<input type="file" multiple accept=".csv,.json,text/csv,application/json,text/plain,text/comma-separated-values" onchange="aoEscolherArquivos(this)"></label>
             <button type="button" class="painel-btn" onclick="exportarBackup()">Exportar backup</button>
+            <button type="button" class="painel-btn" onclick="exportarDePara()">Exportar De-Para atualizado</button>
             <button type="button" class="painel-btn painel-btn-perigo" onclick="apagarTudo()">Apagar tudo</button>
         </div>
         <div id="painelMensagens"></div>
@@ -235,6 +283,26 @@
     </div>
 
     <div id="abaGeral" class="aba">
+
+    <section id="faturaAberta" class="fatura-aberta" hidden>
+        <div class="fa-topo">
+            <div>
+                <div class="kpi-title" id="faTitulo">Fatura aberta</div>
+                <div class="fa-valor" id="faTotal">R$ 0,00</div>
+                <div class="kpi-sub" id="faFechamento"></div>
+            </div>
+            <button type="button" class="painel-btn painel-btn-primario" onclick="abrirLancamento()">+ Lançar gasto</button>
+        </div>
+        <div class="fa-partes">
+            <div><span class="painel-rotulo">Parcelas de compras anteriores</span><strong id="faParcelas">R$ 0,00</strong></div>
+            <div><span class="painel-rotulo">Lançados por você</span><strong id="faLancados">R$ 0,00</strong></div>
+        </div>
+        <details class="fa-detalhes">
+            <summary>Ver detalhes e lançamentos</summary>
+            <div id="faLista"></div>
+            <label class="fa-ajuste">Data de fechamento desta fatura <input type="date" id="faFechamentoInput" onchange="ajustarFechamento(this.value)"></label>
+        </details>
+    </section>
 
     <div class="filters">
         <div class="filter-group">
@@ -280,7 +348,7 @@
         <div class="kpi-card alert clickable" onclick="filtrarPorCategoriaExata('Precisa Validar')">
             <div class="kpi-title">Itens a Validar</div>
             <div class="kpi-value kpi-alerta" id="kpiValidar">0</div>
-            <div class="kpi-sub">Clique para filtrar</div>
+            <div class="kpi-sub">Clique para filtrar · toque numa linha vermelha para ensinar o De-Para</div>
         </div>
     </div>
 
@@ -663,7 +731,7 @@
             dadosAtuais.slice(inicio, inicio + linhasPorPagina).forEach(d => {
                 let tr = document.createElement('tr');
                 if (d.Categoria === 'Precisa Validar') tr.classList.add('linha-validar');
-                let tagInt = d.Internacional ? ' <span class="badge badge-internacional">INTL</span>' : '';
+                let tagInt = (d.Internacional ? ' <span class="badge badge-internacional">INTL</span>' : '') + (d.Manual ? ' <span class="badge badge-manual">MANUAL</span>' : '');
                 tr.innerHTML = '<td>' + d.DataExibicao + '</td><td>' + d.Cartao + '</td><td>' + d.Estabelecimento + tagInt + '</td><td>' + d.Categoria + '</td><td>' + d.Parcela + '</td><td>' + formatMoney(d.Valor) + '</td>';
                 tbody.appendChild(tr);
             });
@@ -1182,6 +1250,50 @@
             aplicarFiltros();
         };
     </script>
+    <button type="button" class="fab" onclick="abrirLancamento()" aria-label="Lançar gasto" title="Lançar gasto">+</button>
+
+    <dialog id="dlgLancamento" class="dlg" aria-labelledby="lcTitulo">
+        <form id="formLancamento" onsubmit="return salvarLancamento(event)">
+            <h2 id="lcTitulo">Novo gasto</h2>
+            <label>Valor total (R$)<input id="lcValor" class="lc-valor" inputmode="decimal" placeholder="0,00" autocomplete="off" required oninput="previewParcelas()"></label>
+            <label>Descrição<input id="lcDescricao" list="listaNomes" placeholder="Ex: Madero, Uber, Mercado..." autocomplete="off" required oninput="previewClassificacao()"></label>
+            <div id="lcPreview" class="lc-preview"></div>
+            <div id="lcEnsinar" class="lc-ensinar" hidden>
+                <p>Não achei no De-Para. Ensine uma vez e o app reconhece das próximas (opcional):</p>
+                <label>Nome amigável<input id="lcNome" autocomplete="off"></label>
+                <label>Categoria<input id="lcCategoria" list="listaCategorias" autocomplete="off" placeholder="Escolha ou digite uma nova"></label>
+            </div>
+            <div class="lc-linha">
+                <label>Data<input type="date" id="lcData" required></label>
+                <label>Cartão<input id="lcCartao" list="listaCartoes" inputmode="numeric" autocomplete="off" required></label>
+            </div>
+            <label>Parcelas<select id="lcParcelas" onchange="previewParcelas()"></select></label>
+            <div id="lcParcPreview" class="kpi-sub"></div>
+            <div class="dlg-acoes">
+                <button type="button" class="painel-btn" onclick="fecharDialogo('dlgLancamento')">Cancelar</button>
+                <button type="submit" class="painel-btn painel-btn-primario">Salvar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlgRegra" class="dlg" aria-labelledby="rgTitulo">
+        <form id="formRegra" onsubmit="return salvarRegra(event)">
+            <h2 id="rgTitulo">Ensinar o De-Para</h2>
+            <div>Como veio na fatura:<div id="rgOrigem" class="rg-origem"></div></div>
+            <label>Chave da regra (texto que identifica o estabelecimento)<input id="rgChave" autocomplete="off" required></label>
+            <label>Nome amigável<input id="rgNome" autocomplete="off" required></label>
+            <label>Categoria<input id="rgCategoria" list="listaCategorias" autocomplete="off" required placeholder="Escolha ou digite uma nova"></label>
+            <div class="dlg-acoes">
+                <button type="button" class="painel-btn" onclick="fecharDialogo('dlgRegra')">Cancelar</button>
+                <button type="submit" class="painel-btn painel-btn-primario">Salvar regra</button>
+            </div>
+        </form>
+    </dialog>
+
+    <datalist id="listaNomes"></datalist>
+    <datalist id="listaCategorias"></datalist>
+    <datalist id="listaCartoes"></datalist>
+
     <script src="app.js"></script>
 </body>
 </html>

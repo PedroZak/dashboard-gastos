@@ -2,7 +2,7 @@
 // Estratégia: responde do cache na hora e atualiza o cache em segundo plano
 // (a versão nova aparece na próxima abertura). Não há dados aqui: os dados
 // ficam no IndexedDB do aparelho, fora do cache.
-const CACHE = 'gastos-app-1a297ab113';
+const CACHE = 'gastos-app-e6f14ec79b';
 const ARQUIVOS = ['index.html', 'etl.js', 'app.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 const CDN = ['https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js'];
 const BASE = new URL('./', self.location).href;
